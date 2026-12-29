@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "fastdata-ats-jobs": {
+      "url": "https://fastdata-api--ats-career-jobs-api-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "fastdata-shopify-intel": {
+      "url": "https://fastdata-api--shopify-appstore-reviews-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "fastdata-eu-companies": {
+      "url": "https://fastdata-api--eu-companies-registry-uk-fr-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "fastdata-gov-tenders": {
+      "url": "https://fastdata-api--gov-tenders-eu-uk-us-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "fastdata-sports-odds": {
+      "url": "https://fastdata-api--espn-sports-odds-api-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}
