@@ -1,0 +1,75 @@
+{
+  "name": "Daily NBA, NFL & Premier League DraftKings Odds Digest (FastData API -> Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily Live Sports Betting Odds & Scoreboard Digest\n\nEvery day before tip-off, this workflow pulls live **NBA, NFL, and Premier League (EPL)** games with embedded **DraftKings spreads, over/under totals, and moneylines** ($1.20/1K items, zero browser) and posts a formatted slate directly to Telegram or Discord.\n\n### Setup (2 minutes):\n1. Pre-configured for **`fastdata-api~espn-sports-odds-api-mcp`** (https://apify.com/fastdata-api/espn-sports-odds-api-mcp).\n2. Add HTTP Header Auth (`Authorization: Bearer YOUR_APIFY_TOKEN`).\n3. Choose any of the 15 supported leagues (`nba`, `nfl`, `epl`, `ucl`, `mlb`, `nhl`, `ufc`, etc.).\n4. Connect your Telegram chat or Discord webhook.",
+        "height": 300,
+        "width": 460,
+        "color": 4
+      },
+      "id": "note-sports",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-240, -160]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 16 * * *" }]
+        }
+      },
+      "id": "trigger-daily",
+      "name": "Daily at 16:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [280, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/fastdata-api~espn-sports-odds-api-mcp/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"mode\": \"scoreboard\",\n  \"leagues\": [\"nba\", \"nfl\", \"epl\"],\n  \"onlyWithOdds\": true,\n  \"maxItems\": 30\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-fetch-odds",
+      "name": "Fetch Live Scores & DraftKings Odds (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 120]
+    },
+    {
+      "parameters": {
+        "jsCode": "const games = $input.all().map(i => i.json);\nconst lines = games.slice(0, 15).map((g, idx) => {\n  const spread = g.spread ? `Spread: ${g.spread}` : 'Spread: N/A';\n  const ou = g.overUnder ? ` | O/U: ${g.overUnder}` : '';\n  return `${idx + 1}. *[${String(g.league||'').toUpperCase()}]* ${g.gameName}\\n   📊 ${spread}${ou} | ${g.status || ''}`;\n});\nreturn [{ json: { message: `🏀 *Today's Sports Odds Slate (${games.length} games)*\\n\\n` + lines.join('\\n\\n') } }];"
+      },
+      "id": "format-slate",
+      "name": "Format Odds Slate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 120]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.message }}",
+        "additionalFields": { "parse_mode": "Markdown", "disable_web_page_preview": true }
+      },
+      "id": "send-telegram",
+      "name": "Send Telegram Slate",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1060, 120]
+    }
+  ],
+  "connections": {
+    "Daily at 16:00": { "main": [[{ "node": "Fetch Live Scores & DraftKings Odds (Apify)", "type": "main", "index": 0 }]] },
+    "Fetch Live Scores & DraftKings Odds (Apify)": { "main": [[{ "node": "Format Odds Slate", "type": "main", "index": 0 }]] },
+    "Format Odds Slate": { "main": [[{ "node": "Send Telegram Slate", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
