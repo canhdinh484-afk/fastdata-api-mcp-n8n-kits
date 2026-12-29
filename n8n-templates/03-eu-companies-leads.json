@@ -1,0 +1,119 @@
+{
+  "name": "Weekly UK & France Newly Incorporated B2B Leads (Companies House + SIRENE Directors -> Sheets & Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly UK & France B2B Company Registry Lead Harvester\n\nEvery Monday morning, this workflow pulls active software & consulting companies directly from **UK Companies House** and **France SIRENE** (including director names & official links), skips already-seen companies automatically (`newCompaniesOnly: true`), logs fresh leads to Google Sheets, and notifies Telegram.\n\n### Setup (2 minutes):\n1. The HTTP node is pre-configured for **`fastdata-api~eu-companies-registry-uk-fr-mcp`** (https://apify.com/fastdata-api/eu-companies-registry-uk-fr-mcp).\n2. Configure HTTP Header Auth (`Authorization: Bearer YOUR_APIFY_TOKEN`).\n3. Customize `ukSicCodes` (e.g. `62012`), `frNafCode` (e.g. `62.01Z`), `location`, and `incorporatedAfter`.\n4. Connect Google Sheets & Telegram (or swap for HubSpot / Clay / Slack).",
+        "height": 310,
+        "width": 460,
+        "color": 4
+      },
+      "id": "note-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-240, -160]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "30 8 * * 1" }]
+        }
+      },
+      "id": "trigger-weekly",
+      "name": "Mondays at 08:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [280, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/fastdata-api~eu-companies-registry-uk-fr-mcp/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"registries\": [\"uk_ch\", \"fr_sirene\"],\n  \"ukSicCodes\": [\"62012\"],\n  \"frNafCode\": \"62.01Z\",\n  \"location\": \"\",\n  \"activeOnly\": true,\n  \"includeOfficers\": true,\n  \"newCompaniesOnly\": true,\n  \"monitoringStoreName\": \"n8n-weekly-uk-fr-leads\",\n  \"maxCompanies\": 50,\n  \"maxPerRegistry\": 25\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-fetch-companies",
+      "name": "Fetch UK & FR Companies (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 120]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "has-co",
+              "leftValue": "={{ $json.companyName }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-has-companies",
+      "name": "Has New Companies?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [760, 120]
+    },
+    {
+      "parameters": {
+        "jsCode": "const list = $input.all().map(i => i.json);\nconst top = list.slice(0, 15);\nconst lines = top.map((c, idx) => {\n  const dirs = c.directorsSummary ? `\\n   👤 ${c.directorsSummary}` : '';\n  return `${idx + 1}. *[${c.country}]* ${c.companyName} (${c.registrationNumber})${dirs}\\n   📍 ${c.address || c.city || 'N/A'}\\n   🔗 ${c.registryUrl}`;\n});\nreturn [{ json: { message: `🏢 *${list.length} New UK & France B2B Company Leads*\\n\\n` + lines.join('\\n\\n') } }];"
+      },
+      "id": "format-leads",
+      "name": "Format Leads Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1020, 40]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.message }}",
+        "additionalFields": { "parse_mode": "Markdown", "disable_web_page_preview": true }
+      },
+      "id": "send-telegram",
+      "name": "Send Telegram Digest",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1260, 40]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Sheet1", "mode": "name" },
+        "columns": { "mappingMode": "autoMapInputData", "value": {} },
+        "options": {}
+      },
+      "id": "save-sheets",
+      "name": "Save Leads to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1020, 220]
+    }
+  ],
+  "connections": {
+    "Mondays at 08:30": { "main": [[{ "node": "Fetch UK & FR Companies (Apify)", "type": "main", "index": 0 }]] },
+    "Fetch UK & FR Companies (Apify)": { "main": [[{ "node": "Has New Companies?", "type": "main", "index": 0 }]] },
+    "Has New Companies?": {
+      "main": [
+        [
+          { "node": "Format Leads Digest", "type": "main", "index": 0 },
+          { "node": "Save Leads to Google Sheets", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Format Leads Digest": { "main": [[{ "node": "Send Telegram Digest", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
