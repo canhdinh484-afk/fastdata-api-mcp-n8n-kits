@@ -24,6 +24,7 @@ Ready-to-import **n8n workflow templates** and **remote Standby MCP Server confi
 
 ## Connect to Claude Desktop, Cursor, or VS Code (MCP)
 
+### Option A: Direct Remote Streamable HTTP (Fastest — Zero Install)
 Copy any or all 5 remote Streamable HTTP servers from [`mcp-configs/claude-desktop-config.json`](./mcp-configs/claude-desktop-config.json) (replace `YOUR_APIFY_TOKEN` from [Apify Console → Integrations](https://console.apify.com/settings/integrations)):
 
 ```json
@@ -63,12 +64,30 @@ Copy any or all 5 remote Streamable HTTP servers from [`mcp-configs/claude-deskt
 }
 ```
 
+### Option B: Unified Local Stdio / Docker MCP Bridge (All 20 Tools in 1 Server)
+Zero-dependency Node.js 20+ stdio server (`src/index.mjs`) + `Dockerfile` + `smithery.yaml` exposing all 20 live tools under one server:
+
+```bash
+docker build -t fastdata-api-mcp .
+docker run -i --rm -e APIFY_TOKEN="YOUR_APIFY_TOKEN" fastdata-api-mcp
+```
+
 ### Live MCP Tools Available Out of the Box
 - **ATS Jobs (4 tools):** `search_ats_jobs`, `get_company_jobs`, `detect_company_ats`, `get_hiring_signals`
 - **Shopify Intel (4 tools):** `search_shopify_apps`, `get_shopify_app_details`, `hunt_shopify_app_reviews`, `analyze_shopify_app_pain_points`
 - **EU Companies (4 tools):** `search_eu_companies`, `lookup_uk_company`, `lookup_french_company`, `find_new_uk_companies`
 - **Gov Tenders (4 tools):** `search_gov_tenders`, `get_eu_ted_tenders`, `get_uk_find_a_tender`, `get_us_sam_contracts`
 - **Sports Odds (4 tools):** `get_live_scoreboard_and_odds`, `get_league_standings`, `get_sports_news`, `list_supported_leagues`
+
+---
+
+## Free Sample Benchmark Datasets (Pulled Dec 30, 2026)
+
+| Dataset | Highlights | File |
+|---------|------------|------|
+| **AI & DevTools Disclosed Salaries (60 roles)** | OpenAI (`$248K–$316K` avg, max `$515K`), Perplexity (max `$485K`), Ramp, Notion via Ashby | [`ai-devtools-disclosed-salaries-2026.csv`](./datasets/ai-devtools-disclosed-salaries-2026.csv) |
+| **Shopify Subscription Apps 1-Star Churn Audit** | Categorized 1-star merchant excerpts across Appstle, Seal & Loop (77.5% support, 47.5% billing) | [`shopify-subscriptions-1star-pain-points-2026.csv`](./datasets/shopify-subscriptions-1star-pain-points-2026.csv) |
+| **Active GovCon Software/Cloud RFPs (30 tenders)** | Live US SAM.gov & UK Find a Tender IT procurement notices normalized to USD | [`active-gov-software-rfps-2026.csv`](./datasets/active-gov-software-rfps-2026.csv) |
 
 ---
 
