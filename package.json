@@ -1,0 +1,38 @@
+{
+  "name": "fastdata-api-mcp",
+  "version": "1.0.0",
+  "description": "Unified zero-browser MCP server exposing 20 live B2B & market intelligence tools (Greenhouse/Ashby/Lever ATS jobs, Shopify 1-star churn reviews, UK Companies House & France SIRENE, US SAM.gov & EU TED tenders, ESPN live sports odds) via FastData Apify Standby MCP.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "bin": {
+    "fastdata-api-mcp": "./src/index.mjs"
+  },
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "apify",
+    "claude",
+    "cursor",
+    "n8n",
+    "greenhouse",
+    "ashby",
+    "shopify",
+    "companies-house",
+    "sirene",
+    "sam-gov",
+    "espn-odds"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/canhdinh484-afk/fastdata-api-mcp-n8n-kits.git"
+  },
+  "homepage": "https://apify.com/fastdata-api"
+}
