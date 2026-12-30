@@ -1,6 +1,8 @@
 # FastData API — Zero-Browser MCP Servers & n8n Automation Kits
 
 [![Apify Store](https://img.shields.io/badge/Apify_Store-fastdata--api-00C26E?style=flat-square)](https://apify.com/fastdata-api) [![MCP](https://img.shields.io/badge/Protocol-MCP_Streamable_HTTP-6366F1?style=flat-square)](#connect-to-claude-desktop-cursor-or-vs-code-mcp) [![n8n](https://img.shields.io/badge/n8n-5_Ready_Templates-FF6D5A?style=flat-square)](#ready-to-import-n8n-workflow-templates) [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](./LICENSE)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-canhdinh484-afk-fastdata-api-mcp-n8n-kits-cc01c454/badge.svg)](https://www.tensorblock.co/mcp/servers/github-canhdinh484-afk-fastdata-api-mcp-n8n-kits-cc01c454)
+
 
 Ready-to-import **n8n workflow templates** and **remote Standby MCP Server configs** for **Claude Desktop, Cursor, VS Code, Windsurf, and n8n AI Agents** — powered by pure-HTTP, zero-browser JSON/XML data pipelines (`256 MB` RAM, sub-second response times, Pay-Per-Event pricing with up to **30% Apify Store subscriber discounts**).
 
