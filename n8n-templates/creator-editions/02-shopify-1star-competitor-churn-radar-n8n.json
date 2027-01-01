@@ -1,0 +1,192 @@
+{
+  "name": "Weekly Shopify App 1-Star Competitor Churn & Micro-SaaS Idea Radar",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Shopify 1-Star Competitor Churn & Micro-SaaS Radar\nAutomatically monitors 1-star & 2-star reviews on top Shopify apps (Klaviyo, AfterShip, Appstle, Bold, Omnisend, PageFly) via Apify's zero-browser Shopify Reviews Actor (`$0.80/1K` — fits inside Apify's `$5/mo` free tier!).\n\n### Setup (2 minutes)\n1. Create a free Apify account (`$5/mo` free credit) and paste your API token into the **HTTP Auth Header** (`Bearer YOUR_APIFY_TOKEN`).\n2. Customize `appSlugs` inside **Set Competitor Shopify Apps**.\n3. Connect **Slack, Telegram, or Notion** to receive weekly churn leads & Micro-SaaS feature wedges.\n\n**Want 544 pre-classified 1–2★ reviews across 17 category leaders right now?** Grab the [2026-2027 Shopify Churn & Micro-SaaS Vault ($29)](https://canhdinh.gumroad.com/l/hopify-1star-churn-microsaas-vault-2026).",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "note-overview-2",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1: Pick Competitor Apps\nAdd any Shopify App Store slug (e.g. `klaviyo-email-marketing`, `aftership`, `bold-subscriptions`, `appstle-subscriptions`).",
+        "height": 140,
+        "width": 270,
+        "color": 5
+      },
+      "id": "note-step1-2",
+      "name": "Sticky Note — Step 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        470
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 2: Zero-Browser Review Pull\nCalls `fastdata-api/shopify-appstore-reviews-mcp` synchronously and returns pre-tagged pain buckets (`support_failure`, `billing_shock`, `competitor_switch`).\n\nActor: https://apify.com/fastdata-api/shopify-appstore-reviews-mcp",
+        "height": 160,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-step2-2",
+      "name": "Sticky Note — Step 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        470
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Micro-SaaS Wedge Digest\nRanks apps with the highest Support Failure & Billing Shock rates so founders/agencies can pitch or build a wedge.\n\nFull 17-App Playbook: https://canhdinh.gumroad.com/l/hopify-1star-churn-microsaas-vault-2026",
+        "height": 150,
+        "width": 300,
+        "color": 3
+      },
+      "id": "note-step3-2",
+      "name": "Sticky Note — Step 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1010,
+        470
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "trigger-2",
+      "name": "Weekly Monday 09:00 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        670
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    appSlugs: ['klaviyo-email-marketing', 'aftership', 'appstle-subscriptions', 'pagefly'],\n    maxReviewsPerApp: 25,\n    ratingFilter: [1, 2],\n    onlyPainPointReviews: true\n  }\n}];"
+      },
+      "id": "code-apps-2",
+      "name": "Set Competitor Shopify Apps",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        450,
+        670
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/fastdata-api~shopify-appstore-reviews-mcp/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "http-apify-2",
+      "name": "Fetch Tagged 1-2 Star Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        710,
+        670
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\nconst byApp = {};\nfor (const r of items) {\n  const app = r.appName || r.appSlug || 'Unknown';\n  if (!byApp[app]) byApp[app] = { app, total: 0, supportFail: 0, billingShock: 0, churnRisk: 0, samples: [] };\n  byApp[app].total += 1;\n  const tags = JSON.stringify(r.painPoints || r.painTags || []).toLowerCase();\n  if (tags.includes('support')) byApp[app].supportFail += 1;\n  if (tags.includes('billing') || tags.includes('pric')) byApp[app].billingShock += 1;\n  if (tags.includes('churn') || tags.includes('switch')) byApp[app].churnRisk += 1;\n  if (byApp[app].samples.length < 2 && r.reviewBody) byApp[app].samples.push(String(r.reviewBody).slice(0, 160));\n}\nconst ranked = Object.values(byApp).sort((a, b) => b.total - a.total);\nreturn [{ json: { totalReviews: items.length, rankedApps: ranked, vaultUrl: 'https://canhdinh.gumroad.com/l/hopify-1star-churn-microsaas-vault-2026' } }];"
+      },
+      "id": "code-score-2",
+      "name": "Score Churn & Wedge Signals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1010,
+        670
+      ]
+    }
+  ],
+  "connections": {
+    "Weekly Monday 09:00 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Competitor Shopify Apps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Competitor Shopify Apps": {
+      "main": [
+        [
+          {
+            "node": "Fetch Tagged 1-2 Star Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Tagged 1-2 Star Reviews": {
+      "main": [
+        [
+          {
+            "node": "Score Churn & Wedge Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
