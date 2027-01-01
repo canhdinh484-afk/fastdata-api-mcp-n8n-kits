@@ -1,0 +1,197 @@
+{
+  "name": "Daily AI & Tech Disclosed Salaries Tracker ($180K+ Roles via Official ATS APIs)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily AI & Tech Disclosed Salaries Tracker\nPulls live employer-disclosed USD salaries directly from official ATS JSON APIs (OpenAI, Perplexity, Ramp, Cohere, Harvey, Linear — zero browser scraping).\n\n### Quick Setup (60 seconds)\n1. Click **Test Workflow** right away — the FastData Edge endpoint works out of the box with no API key required for demo runs!\n2. Connect your **Google Sheets** or **Telegram** credential on the right to save daily alerts.\n3. Want to sweep all **59 AI, Tech & Fintech boards** with Delta Mode (new jobs only)? Swap the HTTP node with our Apify Actor: `fastdata-api/ats-career-jobs-api-mcp`.\n\n**Instant Excel/CSV Shortcut:** Need 1,382 verified disclosed salaries across 13 startups right now? Grab the [2026-2027 AI Salaries Vault ($19)](https://canhdinh.gumroad.com/l/ai-tech-disclosed-salaries-2026).",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview-1",
+      "name": "Sticky Note — Overview & Quickstart",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1: Customize Companies & Floor\nEdit the `companies` array or `minSalary` threshold (`180000`) inside **Set Target Companies**.",
+        "height": 140,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-step1-1",
+      "name": "Sticky Note — Step 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        470
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 2: Live Zero-Browser Fetch\nCalls the public FastData Edge ATS JSON gateway (<100ms, no cookies or headless Chrome).\n\n**Full 59-company scale + MCP:** https://apify.com/fastdata-api/ats-career-jobs-api-mcp",
+        "height": 150,
+        "width": 280,
+        "color": 6
+      },
+      "id": "note-step2-1",
+      "name": "Sticky Note — Step 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        680,
+        470
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Route Alerts & Upgrade\nAttach your **Telegram / Slack / Google Sheets** node after **Format High-Salary Digest**.\n\nMore zero-browser B2B n8n blueprints (SEC Form 4, Polymarket, FDA, Shopify Churn): https://canhdinh.gumroad.com/l/n8n-b2b-data-mcp-blueprints",
+        "height": 160,
+        "width": 320,
+        "color": 3
+      },
+      "id": "note-step3-1",
+      "name": "Sticky Note — Step 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        470
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "trigger-1",
+      "name": "Daily 08:30 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const minSalary = 180000;\nconst companies = [\n  { platform: 'ashby', company: 'openai' },\n  { platform: 'ashby', company: 'perplexity' },\n  { platform: 'ashby', company: 'cohere' },\n  { platform: 'ashby', company: 'harvey' },\n  { platform: 'ashby', company: 'ramp' },\n  { platform: 'ashby', company: 'linear' }\n];\nreturn companies.map(c => ({ json: { ...c, minSalary } }));"
+      },
+      "id": "code-targets-1",
+      "name": "Set Target Companies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        450,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://fastdata-rapidapi-hub.fastdata-api.workers.dev/v1/ats/jobs?platform={{ $json.platform }}&company={{ $json.company }}&minSalary={{ $json.minSalary }}&limit=15",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "http-fetch-1",
+      "name": "Fetch Disclosed ATS Salaries",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        710,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = [];\nfor (const item of $input.all()) {\n  const jobs = item.json.jobs || [];\n  for (const j of jobs) {\n    rows.push({\n      json: {\n        company: j.company,\n        title: j.title,\n        location: j.location,\n        isRemote: Boolean(j.isRemote),\n        salaryMinUsd: j.salaryMinUsd || null,\n        salaryMaxUsd: j.salaryMaxUsd || null,\n        salaryDisplay: j.salaryDisplay || '',\n        applyUrl: j.applyUrl || j.jobUrl\n      }\n    });\n  }\n}\nrows.sort((a, b) => (b.json.salaryMaxUsd || 0) - (a.json.salaryMaxUsd || 0));\nreturn rows.slice(0, 50);"
+      },
+      "id": "code-format-1",
+      "name": "Format High-Salary Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const top = $input.all().slice(0, 10).map((i, idx) => `${idx + 1}. ${i.json.company} — ${i.json.title} (${i.json.salaryDisplay || '$' + Math.round((i.json.salaryMaxUsd||0)/1000) + 'K'}) -> ${i.json.applyUrl}`);\nreturn [{ json: { totalMatched: $input.all().length, summaryMessage: `Top Live AI/Tech Salaries (>= $180K):\\n\\n${top.join('\\n')}\\n\\nFull 1,382-role spreadsheet: https://canhdinh.gumroad.com/l/ai-tech-disclosed-salaries-2026` } }];"
+      },
+      "id": "code-msg-1",
+      "name": "Build Slack / Telegram Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        660
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 08:30 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Target Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Target Companies": {
+      "main": [
+        [
+          {
+            "node": "Fetch Disclosed ATS Salaries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Disclosed ATS Salaries": {
+      "main": [
+        [
+          {
+            "node": "Format High-Salary Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format High-Salary Digest": {
+      "main": [
+        [
+          {
+            "node": "Build Slack / Telegram Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
